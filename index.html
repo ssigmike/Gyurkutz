@@ -7,20 +7,21 @@
  
   QUICK CUSTOMISATION CHECKLIST
   1. Brand ........... search for "Linea" (nav, footer, <title>, meta tags)
-  2. Photos .......... hero, about and gallery use Unsplash placeholders.
-                       Swap `src` (thumbnail) and `data-full` (lightbox size)
-                       and update the alt text.
+  2. Photos .......... gallery: copy one tile in #gallery-grid and change the
+                       file name + alt text (instructions inside the section).
+                       Layout, numbering, count and "Show more" are automatic.
   3. Prices .......... section #about -> "Services & prices"
   4. Instagram ....... search for "yourhandle"
   5. Location ........ search for "Your City, Country"
   6. Calendly ........ set CONFIG.calendlyUrl in the <script> at the bottom
                        (or paste Calendly's own embed code into #calendly-embed)
-  7. Photo colour .... photos are greyscale to keep the palette monochrome.
-                       In the <style> block set --photo-filter: none for colour.
+  7. Photo colour .... photos are shown in full colour. For black & white,
+                       set --photo-filter: grayscale(1) in the <style> block.
   8. Membership ...... section #membership -> tier prices; payment links in
                        CONFIG.membershipLinks in the <script> at the bottom
-  9. Our Story ....... section #story -> story photos sit next to index.html
-                       (file names in the EDIT notes inside the section)
+  9. Our Story ....... hidden section #story, opened by clicking the word
+                       "beer" in the Supporters text (no menu link on purpose).
+                       Story photos sit next to index.html (file names inside).
  10. Supporters ...... section #supporters -> copy a supporter card and paste
                        it above the "join" card (instructions inside)
   ============================================================================
@@ -73,7 +74,7 @@
        ========================================================================== */
     :root {
       --ease: cubic-bezier(0.22, 1, 0.36, 1);   /* smooth expo-out easing used throughout */
-      --photo-filter: grayscale(1);             /* "none" = show photos in full colour    */
+      --photo-filter: none;                     /* "grayscale(1)" = black & white photos  */
     }
     html { scroll-behavior: smooth; scrollbar-gutter: stable; }
     .no-scroll { overflow: hidden; }
@@ -239,29 +240,79 @@
     .price-amount { white-space: nowrap; font-size: 1.0625rem; font-weight: 500; font-variant-numeric: tabular-nums; color: #0a0a0a; }
  
     /* ==========================================================================
-       6 · GALLERY TILES
+       6 · GALLERY
+       Every tile is the same 3:4 portrait shape, so any number of photos lines
+       up cleanly: 2 columns on phones, 3 on tablets, 4 on desktop.
+       From 5 photos up, the first photo becomes a large 2×2 "featured" tile
+       (tablet & desktop). Extra photos sit behind a "Show more" button.
        ========================================================================== */
-    .tile { position: relative; display: block; overflow: hidden; border-radius: 1rem; background: #e5e5e5; cursor: zoom-in; isolation: isolate; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    @media (min-width: 640px)  { .gallery-grid { gap: 1rem; } }
+    @media (min-width: 768px)  { .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .gallery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; } }
+
+    .tile {
+      position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden;
+      margin: 0; padding: 0; border: 0; border-radius: 1.125rem; cursor: zoom-in; isolation: isolate;
+      /* soft shimmer while the photo loads */
+      background: linear-gradient(100deg, #ededed 30%, #f7f7f7 50%, #ededed 70%) 0 0 / 200% 100%;
+      animation: tile-shimmer 1.6s linear infinite;
+    }
+    .tile:has(img.is-loaded), .tile.is-broken { animation: none; }
+    @keyframes tile-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+    .tile[hidden] { display: none; }
+    @media (min-width: 768px) {
+      .gallery-grid:has(> .tile:nth-child(5)) > .tile:first-child { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+    }
+    /* hairline edge so light photos don't bleed into the white page */
+    .tile::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+    .tile img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: 50% 30%;   /* per photo: style="object-position: 50% 10%" */
+    }
     .tile .photo { transition: opacity 0.9s var(--ease), transform 1.4s var(--ease); }
     .tile-overlay {
-      position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end;
+      position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem;
       padding: 0.9rem; pointer-events: none; opacity: 0;
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 55%);
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 50%);
       transition: opacity 0.6s var(--ease);
     }
+    .tile-caption {
+      min-width: 0; text-align: left; color: #ffffff; font-size: 0.8125rem; font-weight: 500; line-height: 1.3;
+      transform: translateY(8px); transition: transform 0.6s var(--ease);
+    }
     .tile-badge {
-      display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px;
+      display: grid; place-items: center; flex-shrink: 0; margin-left: auto; width: 2.25rem; height: 2.25rem; border-radius: 9999px;
       background: rgba(255, 255, 255, 0.92); color: #0a0a0a;
       transform: translateY(8px); transition: transform 0.6s var(--ease);
     }
-    .tile:focus-visible .photo { transform: scale(1.06); }
+    .tile:focus-visible .photo { transform: scale(1.05); }
     .tile:focus-visible .tile-overlay { opacity: 1; }
-    .tile:focus-visible .tile-badge { transform: none; }
+    .tile:focus-visible .tile-badge, .tile:focus-visible .tile-caption { transform: none; }
     @media (hover: hover) {
-      .tile:hover .photo { transform: scale(1.06); }
+      .tile:hover .photo { transform: scale(1.05); }
       .tile:hover .tile-overlay { opacity: 1; }
-      .tile:hover .tile-badge { transform: none; }
+      .tile:hover .tile-badge, .tile:hover .tile-caption { transform: none; }
     }
+
+    /* "Show more" button under the grid */
+    .gallery-more { display: flex; justify-content: center; margin-top: 2.5rem; }
+    .gallery-more[hidden] { display: none; }
+    .btn-more {
+      display: inline-flex; align-items: center; gap: 0.75rem; padding: 0.85rem 1.1rem 0.85rem 1.6rem; border-radius: 9999px;
+      border: 1px solid #0a0a0a; background: transparent; color: #0a0a0a; font-size: 0.9375rem; font-weight: 500;
+      transition: background-color 0.5s var(--ease), color 0.5s var(--ease);
+    }
+    .btn-more:hover { background: #0a0a0a; color: #ffffff; }
+    .btn-more__count {
+      display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0 0.5rem; border-radius: 9999px;
+      background: #0a0a0a; color: #ffffff; font-size: 0.75rem; font-variant-numeric: tabular-nums;
+      transition: background-color 0.5s var(--ease), color 0.5s var(--ease);
+    }
+    .btn-more:hover .btn-more__count { background: #ffffff; color: #0a0a0a; }
  
     /* ==========================================================================
        7 · LIGHTBOX
@@ -379,6 +430,37 @@
     /* ==========================================================================
        9 · OUR STORY — timeline, media frames, letter
        ========================================================================== */
+    /* Hidden until the "beer" link in the Supporters text is clicked */
+    #story[hidden] { display: none; }
+
+    /* The secret door: looks and behaves like plain text until clicked */
+    .secret-link {
+      color: inherit; font: inherit; text-decoration: none; cursor: text;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* EN / HU language switch in the header */
+    .lang-switch {
+      display: inline-flex; padding: 3px; border-radius: 9999px;
+      border: 1px solid #e5e5e5; background: rgba(255, 255, 255, 0.6);
+    }
+    .lang-switch button {
+      min-width: 2.5rem; height: 2rem; padding: 0 0.65rem; border-radius: 9999px;
+      font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.14em; color: #737373;
+      transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
+    }
+    .lang-switch button:hover { color: #0a0a0a; }
+    .lang-switch button[aria-pressed="true"] { background: #0a0a0a; color: #ffffff; }
+
+    .btn-back {
+      display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1.3rem 0.7rem 1rem; border-radius: 9999px;
+      border: 1px solid #d4d4d4; background: #ffffff; color: #0a0a0a; font-size: 0.875rem; font-weight: 500;
+      transition: background-color 0.5s var(--ease), color 0.5s var(--ease), border-color 0.5s var(--ease);
+    }
+    .btn-back svg { width: 1rem; height: 1rem; flex-shrink: 0; transition: transform 0.5s var(--ease); }
+    .btn-back:hover { background: #0a0a0a; border-color: #0a0a0a; color: #ffffff; }
+    .btn-back:hover svg { transform: translateX(-3px); }
+
     .story-timeline { position: relative; list-style: none; padding: 0; }
     .story-timeline::before {
       content: ""; position: absolute; left: 0.3125rem; top: 0.6rem; bottom: 0; width: 1px;
@@ -508,24 +590,31 @@
   <header id="site-header" class="site-header fixed inset-x-0 top-0 z-50">
     <nav class="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8" aria-label="Primary">
  
-      <a href="#home" class="text-[0.8rem] font-semibold uppercase tracking-[0.32em]" aria-label="Linea, back to top">
+      <a href="#home" class="text-[0.8rem] font-semibold uppercase tracking-[0.32em]" aria-label="Gyurkutz, back to top">
         Gyurkutz.<span class="hidden font-normal text-neutral-500 sm:inline">&nbsp;/ Hair Studio</span>
       </a>
  
+      <div class="flex items-center gap-3 md:gap-7">
       <!-- Desktop links -->
       <ul class="hidden items-center gap-9 md:flex">
         <li><a href="#home"    class="nav-link" data-nav-link>Home</a></li>
         <li><a href="#about"   class="nav-link" data-nav-link>About</a></li>
         <li><a href="#gallery" class="nav-link" data-nav-link>Gallery</a></li>
         <li><a href="#membership" class="nav-link" data-nav-link>Membership</a></li>
-        <li><a href="#story" class="nav-link" data-nav-link>Story</a></li>
         <li><a href="#booking" class="nav-cta">Booking</a></li>
       </ul>
  
+      <!-- Language switch (texts in I18N_HU at the bottom of the file) -->
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true" lang="en" title="English">EN</button>
+        <button type="button" data-lang="hu" aria-pressed="false" lang="hu" title="Magyar">HU</button>
+      </div>
+
       <!-- Mobile hamburger -->
       <button id="menu-toggle" type="button" class="burger md:hidden" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
         <span></span><span></span>
       </button>
+      </div>
     </nav>
   </header>
  
@@ -538,10 +627,9 @@
         <li class="stagger" style="--i:2"><a href="#gallery" class="mobile-link">Gallery</a></li>
         <li class="stagger" style="--i:3"><a href="#membership" class="mobile-link">Membership</a></li>
         <li class="stagger" style="--i:4"><a href="#booking" class="mobile-link">Booking</a></li>
-        <li class="stagger" style="--i:5"><a href="#story" class="mobile-link">Story</a></li>
       </ul>
 
-      <div class="stagger flex items-end justify-between border-t border-neutral-200 pt-6 text-sm text-neutral-500" style="--i:6">
+      <div class="stagger flex items-end justify-between border-t border-neutral-200 pt-6 text-sm text-neutral-500" style="--i:5">
         <p>Private home studio<br />By appointment only</p>
         <a href="https://instagram.com/gyurkaa_" target="_blank" rel="noopener noreferrer" class="social" aria-label="Instagram">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -634,7 +722,7 @@
       <div class="mx-auto max-w-6xl px-5 sm:px-8">
  
         <header data-reveal class="max-w-2xl">
-          <p class="eyebrow">01 &mdash; About &middot; <span lang="hu">R&oacute;lam</span></p>
+          <p class="eyebrow">01 &mdash; About</p>
           <h2 class="section-title mt-5">Modern cutting,<br /> made personal.</h2>
         </header>
  
@@ -734,166 +822,157 @@
  
     <!-- ====================================================================
          3 · GALLERY ("Galéria")
-         Asymmetrical grid: 2 columns on phones, 4 on desktop.
-         Each tile is a <button> — the lightbox reads data-full and the <img>.
+
+         HOW TO ADD A NEW PHOTO
+           1. Put the photo next to index.html (e.g. image5.jpeg).
+           2. Copy the template below and paste it where you want it in the
+              grid (the FIRST tile is the big featured one, so put your best
+              or newest photo first).
+           3. Change the file name and the alt text.
+         Everything else is automatic: layout, numbering, the photo count,
+         the lightbox and the "Show more" button once there are many photos.
+
+         TEMPLATE
+           <button type="button" class="tile" data-gallery-item>
+             <img src="image5.jpeg" alt="Short description of the cut" loading="lazy" decoding="async" />
+           </button>
+
+         Optional extras on a tile:
+           data-caption="Skin fade + textured top"  → shows on hover and in the lightbox
+           style="object-position: 50% 10%" on the <img> → moves the crop (x% y%)
          ==================================================================== -->
     <section id="gallery" class="bg-white py-24 sm:py-32 lg:py-40">
       <div class="mx-auto max-w-6xl px-5 sm:px-8">
  
         <header class="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
           <div data-reveal>
-            <p class="eyebrow">02 &mdash; Gallery &middot; <span lang="hu">Gal&eacute;ria</span></p>
+            <p class="eyebrow">02 &mdash; Gallery</p>
             <h2 class="section-title mt-5">Selected work.</h2>
           </div>
-          <p data-reveal class="max-w-xs text-sm leading-relaxed text-neutral-500" style="--d:100ms">
-            Tap any image to view it full size.
-            <a href="https://www.instagram.com/gyurkaa_/" target="_blank" rel="noopener noreferrer" class="link-underline font-medium text-neutral-900">More on Instagram</a>
-          </p>
+          <div data-reveal class="flex flex-col items-start gap-4 sm:items-end" style="--d:100ms">
+            <!-- The number is counted automatically from the tiles below -->
+            <span class="rounded-full border border-neutral-200 px-3 py-1.5 text-[0.7rem] font-medium uppercase tracking-[0.14em] text-neutral-500">
+              <span data-gallery-count>4</span> photos
+            </span>
+            <p class="max-w-xs text-sm leading-relaxed text-neutral-500 sm:text-right">
+              Tap any image to view it full size.
+              <a href="https://www.instagram.com/gyurkaa_/" target="_blank" rel="noopener noreferrer" class="link-underline font-medium text-neutral-900">More on Instagram</a>
+            </p>
+          </div>
         </header>
  
-        <!-- EDIT: swap the photos (src = thumbnail, data-full = lightbox size) and the alt text -->
-        <div id="gallery-grid" class="mt-12 grid grid-flow-dense auto-rows-[150px] grid-cols-2 gap-3 sm:auto-rows-[200px] sm:gap-4 md:auto-rows-[240px] md:grid-cols-4">
- 
-          <button type="button" class="tile col-span-2 row-span-2" data-gallery-item data-img-wrap data-reveal aria-haspopup="dialog" aria-label="Open image 1 of 8"
-                  data-full="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&amp;fit=crop&amp;w=1800&amp;q=85">
-            <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&amp;fit=crop&amp;w=1000&amp;q=80" alt="Recent work, portrait"
-                 class="photo img-fade absolute inset-0 h-full w-full object-cover object-[50%_25%]" loading="lazy" decoding="async" />
-            <span class="tile-overlay" aria-hidden="true"><span class="tile-badge"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></span>
+        <div id="gallery-grid" class="gallery-grid mt-12 lg:mt-16">
+
+          <button type="button" class="tile" data-gallery-item>
+            <img src="image0.jpeg" alt="Recent haircut by Gyurkutz" loading="lazy" decoding="async" />
           </button>
- 
-          <button type="button" class="tile row-span-2" data-gallery-item data-img-wrap data-reveal aria-haspopup="dialog" aria-label="Open image 2 of 8" style="--d:80ms"
-                  data-full="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&amp;fit=crop&amp;w=1800&amp;q=85">
-            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&amp;fit=crop&amp;w=800&amp;q=80" alt="Recent work, portrait"
-                 class="photo img-fade absolute inset-0 h-full w-full object-cover object-[50%_25%]" loading="lazy" decoding="async" />
-            <span class="tile-overlay" aria-hidden="true"><span class="tile-badge"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></span>
+
+          <button type="button" class="tile" data-gallery-item>
+            <img src="image1.jpeg" alt="Recent haircut by Gyurkutz" loading="lazy" decoding="async" />
           </button>
- 
-          <button type="button" class="tile" data-gallery-item data-img-wrap data-reveal aria-haspopup="dialog" aria-label="Open image 3 of 8" style="--d:160ms"
-                  data-full="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&amp;fit=crop&amp;w=1800&amp;q=85">
-            <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&amp;fit=crop&amp;w=700&amp;q=80" alt="Recent work, portrait"
-                 class="photo img-fade absolute inset-0 h-full w-full object-cover object-[50%_25%]" loading="lazy" decoding="async" />
-            <span class="tile-overlay" aria-hidden="true"><span class="tile-badge"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></span>
+
+          <button type="button" class="tile" data-gallery-item>
+            <img src="image3.jpeg" alt="Recent haircut by Gyurkutz" loading="lazy" decoding="async" />
           </button>
- 
-          <button type="button" class="tile md:row-span-2" data-gallery-item data-img-wrap data-reveal aria-haspopup="dialog" aria-label="Open image 4 of 8" style="--d:80ms"
-                  data-full="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&amp;fit=crop&amp;w=1800&amp;q=85">
-            <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&amp;fit=crop&amp;w=800&amp;q=80" alt="Recent work, portrait"
-                 class="photo img-fade absolute inset-0 h-full w-full object-cover object-[50%_25%]" loading="lazy" decoding="async" />
-            <span class="tile-overlay" aria-hidden="true"><span class="tile-badge"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></span>
+
+          <button type="button" class="tile" data-gallery-item>
+            <img src="image4.jpeg" alt="Recent haircut by Gyurkutz" loading="lazy" decoding="async" />
           </button>
- 
-          <button type="button" class="tile row-span-2" data-gallery-item data-img-wrap data-reveal aria-haspopup="dialog" aria-label="Open image 5 of 8"
-                  data-full="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&amp;fit=crop&amp;w=1800&amp;q=85">
-            <img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&amp;fit=crop&amp;w=800&amp;q=80" alt="Recent work, portrait"
-                 class="photo img-fade absolute inset-0 h-full w-full object-cover object-[50%_25%]" loading="lazy" decoding="async" />
-            <span class="tile-overlay" aria-hidden="true"><span class="tile-badge"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></span>
+
+          <!-- ▲ PASTE NEW PHOTOS ABOVE THIS LINE (or anywhere in the list) ▲ -->
+
+        </div>
+
+        <!-- Appears on its own when there are more photos than fit nicely -->
+        <div id="gallery-more" class="gallery-more" hidden>
+          <button type="button" class="btn-more" aria-controls="gallery-grid">
+            Show more
+            <span class="btn-more__count" data-gallery-more-count></span>
           </button>
- 
-          <button type="button" class="tile md:col-span-2" data-gallery-item data-img-wrap data-reveal aria-haspopup="dialog" aria-label="Open image 6 of 8" style="--d:80ms"
-                  data-full="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&amp;fit=crop&amp;w=1800&amp;q=85">
-            <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&amp;fit=crop&amp;w=1000&amp;q=80" alt="Studio mood, architectural detail"
-                 class="photo img-fade absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
-            <span class="tile-overlay" aria-hidden="true"><span class="tile-badge"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></span>
-          </button>
- 
-          <button type="button" class="tile md:col-span-2" data-gallery-item data-img-wrap data-reveal aria-haspopup="dialog" aria-label="Open image 7 of 8" style="--d:160ms"
-                  data-full="https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&amp;fit=crop&amp;w=1800&amp;q=85">
-            <img src="https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&amp;fit=crop&amp;w=1000&amp;q=80" alt="Studio mood, architectural detail"
-                 class="photo img-fade absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
-            <span class="tile-overlay" aria-hidden="true"><span class="tile-badge"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></span>
-          </button>
- 
-          <button type="button" class="tile col-span-2 md:col-span-1" data-gallery-item data-img-wrap data-reveal aria-haspopup="dialog" aria-label="Open image 8 of 8"
-                  data-full="https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&amp;fit=crop&amp;w=1800&amp;q=85">
-            <img src="https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="Studio mood, minimal interior"
-                 class="photo img-fade absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
-            <span class="tile-overlay" aria-hidden="true"><span class="tile-badge"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span></span>
-          </button>
- 
         </div>
       </div>
     </section>
  
     <!-- ====================================================================
-         4 · MEMBERSHIP / SUPPORT ("Tagság / Támogatás")
+         4 · MEMBERSHIP / SUPPORT
          Three tiers. EDIT: prices below, payment links in CONFIG.membershipLinks
-         (bottom of the file). Until a link is set, "Támogatom" opens Instagram.
+         (bottom of the file). Until a link is set, "Support" opens Instagram.
          ==================================================================== -->
     <section id="membership" class="bg-neutral-50 py-24 sm:py-32 lg:py-40">
       <div class="mx-auto max-w-6xl px-5 sm:px-8">
 
         <header class="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
           <div data-reveal>
-            <p class="eyebrow">03 &mdash; Membership &middot; <span lang="hu">Tags&aacute;g / T&aacute;mogat&aacute;s</span></p>
-            <h2 class="section-title mt-5" lang="hu">T&aacute;mogasd a st&uacute;di&oacute;t.<br /> <span class="text-neutral-500">A vend&eacute;gl&aacute;t&aacute;s rajtam.</span></h2>
+            <p class="eyebrow">03 &mdash; Membership</p>
+            <h2 class="section-title mt-5">Support the studio.<br /> <span class="text-neutral-500">Drinks are on me.</span></h2>
           </div>
-          <p data-reveal lang="hu" class="max-w-xs text-sm leading-relaxed text-neutral-500" style="--d:100ms">
-            Havi t&aacute;mogat&aacute;sod&eacute;rt cser&eacute;be minden hajv&aacute;g&aacute;sn&aacute;l v&aacute;r egy kis extra &mdash; k&aacute;v&eacute;, s&ouml;r vagy a teljes VIP &eacute;lm&eacute;ny.
+          <p data-reveal class="max-w-xs text-sm leading-relaxed text-neutral-500" style="--d:100ms">
+            Your monthly support comes with a little extra at every haircut &mdash; a coffee, a beer or the full VIP experience.
           </p>
         </header>
 
-        <ul class="mt-12 grid gap-4 md:grid-cols-3 lg:mt-16 lg:gap-6" lang="hu">
+        <ul class="mt-12 grid gap-4 md:grid-cols-3 lg:mt-16 lg:gap-6">
 
-          <!-- Tier 1 · Kávé -->
+          <!-- Tier 1 · Coffee -->
           <li data-reveal class="flex">
             <div class="tier-card w-full">
             <div class="tier-head">
               <div>
-                <p class="tier-label">01 &middot; Alap szint</p>
-                <h3 class="tier-name">K&aacute;v&eacute;</h3>
+                <p class="tier-label">01 &middot; Basic tier</p>
+                <h3 class="tier-name">Coffee</h3>
               </div>
               <span class="tier-icon" aria-hidden="true">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z" /><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16" /><path d="M8 3.5v2.5M12 3.5v2.5" /></svg>
               </span>
             </div>
 
-            <p class="tier-price"><span class="tier-amount">500&nbsp;Ft</span> <span class="tier-period">/ h&oacute;</span></p>
+            <p class="tier-price"><span class="tier-amount">500&nbsp;Ft</span> <span class="tier-period">/ month</span></p>
 
             <ul class="tier-perks">
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Egy friss k&aacute;v&eacute; minden hajv&aacute;g&aacute;s alatt</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>T&aacute;mogatod az oldal &eacute;s a st&uacute;di&oacute; m&#369;k&ouml;d&eacute;s&eacute;t</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>A fresh coffee during every haircut</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>You help keep the site and the studio running</li>
             </ul>
 
             <a href="https://www.instagram.com/gyurkaa_/" target="_blank" rel="noopener noreferrer" class="btn-tier" data-tier="coffee">
-              T&aacute;mogatom
+              Support
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </a>
             </div>
           </li>
 
-          <!-- Tier 2 · Sör -->
+          <!-- Tier 2 · Beer -->
           <li data-reveal class="flex" style="--d:100ms">
             <div class="tier-card w-full">
             <div class="tier-head">
               <div>
-                <p class="tier-label">02 &middot; K&ouml;z&eacute;ps&#337; szint</p>
-                <h3 class="tier-name">S&ouml;r</h3>
+                <p class="tier-label">02 &middot; Middle tier</p>
+                <h3 class="tier-name">Beer</h3>
               </div>
               <span class="tier-icon" aria-hidden="true">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h10v10.5A1.5 1.5 0 0 1 13.5 20h-7A1.5 1.5 0 0 1 5 18.5V8z" /><path d="M15 10.5h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2" /><path d="M5 8a2.5 2.5 0 0 1 2.6-3 3 3 0 0 1 4.8 0A2.5 2.5 0 0 1 15 8" /><path d="M8.5 11v6M11.5 11v6" /></svg>
               </span>
             </div>
 
-            <p class="tier-price"><span class="tier-amount">1&nbsp;000&nbsp;Ft</span> <span class="tier-period">/ h&oacute;</span></p>
+            <p class="tier-price"><span class="tier-amount">1&nbsp;000&nbsp;Ft</span> <span class="tier-period">/ month</span></p>
 
             <ul class="tier-perks">
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Egy hideg s&ouml;r hajv&aacute;g&aacute;s k&ouml;zben</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Egy kicsit nagyobb t&aacute;mogat&aacute;s a st&uacute;di&oacute;nak</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>A cold beer while you get your haircut</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>A little more support for the studio</li>
             </ul>
 
             <a href="https://www.instagram.com/gyurkaa_/" target="_blank" rel="noopener noreferrer" class="btn-tier" data-tier="beer">
-              T&aacute;mogatom
+              Support
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </a>
             </div>
           </li>
 
-          <!-- Tier 3 · Platina (VIP) — inverted, featured card -->
+          <!-- Tier 3 · Platinum (VIP) — inverted, featured card -->
           <li data-reveal class="flex" style="--d:200ms">
             <div class="tier-card tier-card--featured on-dark w-full">
             <div class="tier-head">
               <div>
-                <p class="tier-label">03 &middot; Platina szint</p>
+                <p class="tier-label">03 &middot; Platinum tier</p>
                 <h3 class="tier-name">VIP</h3>
               </div>
               <span class="tier-icon" aria-hidden="true">
@@ -901,36 +980,36 @@
               </span>
             </div>
 
-            <p class="tier-price"><span class="tier-amount">2&nbsp;000&nbsp;Ft</span> <span class="tier-period">/ h&oacute;</span></p>
+            <p class="tier-price"><span class="tier-amount">2&nbsp;000&nbsp;Ft</span> <span class="tier-period">/ month</span></p>
 
             <ul class="tier-perks">
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>2 hideg s&ouml;r az id&#337;pontod alatt</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Plusz egy feles a h&aacute;z aj&aacute;nd&eacute;kak&eacute;nt</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>A legnagyobb t&aacute;mogat&aacute;s &mdash; k&ouml;sz&ouml;n&ouml;m!</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Two cold beers during your appointment</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Plus a shot on the house</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>The biggest support &mdash; thank you!</li>
             </ul>
 
             <a href="https://www.instagram.com/gyurkaa_/" target="_blank" rel="noopener noreferrer" class="btn-tier" data-tier="vip">
-              T&aacute;mogatom
+              Support
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </a>
             </div>
           </li>
         </ul>
 
-        <p data-reveal lang="hu" class="mt-8 text-xs leading-relaxed text-neutral-500">
-          A tags&aacute;g b&aacute;rmikor lemondhat&oacute;. Alkoholos aj&aacute;nd&eacute;k kiz&aacute;r&oacute;lag 18 &eacute;ven fel&uuml;li vend&eacute;geknek &mdash; helyette sz&iacute;vesen adok &uuml;d&iacute;t&#337;t vagy k&aacute;v&eacute;t.
+        <p data-reveal class="mt-8 text-xs leading-relaxed text-neutral-500">
+          Cancel anytime. Alcoholic drinks are for guests aged 18 and over only &mdash; otherwise I&rsquo;m happy to offer a soft drink or a coffee instead.
         </p>
       </div>
     </section>
 
     <!-- ====================================================================
-         4b · SUPPORTERS ("Támogatóink")
+         4b · SUPPORTERS
 
          HOW TO ADD A NEW SUPPORTER
            1. Copy one of the three templates in the comment at the top of
-              the grid (VIP / Sör / Kávé).
+              the grid (VIP / Beer / Coffee).
            2. Paste it ABOVE the "JOIN" card (the last tile in the grid).
-           3. Replace "Név" with the supporter's name.
+           3. Replace "Name" with the supporter's name.
          The grid, the initials circle and the supporter count update on
          their own. To remove someone, delete their <div>…</div> block.
          ==================================================================== -->
@@ -939,47 +1018,49 @@
 
         <header class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div data-reveal>
-            <p class="eyebrow">Supporters &middot; <span lang="hu">T&aacute;mogat&oacute;ink</span></p>
-            <h2 class="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl" lang="hu">K&ouml;sz&ouml;nj&uuml;k, hogy itt vagytok.</h2>
+            <p class="eyebrow">Supporters</p>
+            <h2 class="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">Thank you for being here.</h2>
           </div>
-          <div data-reveal lang="hu" class="flex flex-col items-start gap-4 sm:items-end" style="--d:100ms">
+          <div data-reveal class="flex flex-col items-start gap-4 sm:items-end" style="--d:100ms">
             <!-- The number is counted automatically from the cards below -->
             <span class="rounded-full border border-neutral-200 px-3 py-1.5 text-[0.7rem] font-medium uppercase tracking-[0.14em] text-neutral-500">
-              <span data-supporter-count>7</span> t&aacute;mogat&oacute;
+              <span data-supporter-count>7</span> supporters
             </span>
             <p class="max-w-xs text-sm leading-relaxed text-neutral-500 sm:text-right">
-              Nekik k&ouml;sz&ouml;nhet&#337;, hogy a k&aacute;v&eacute; mindig friss, a s&ouml;r pedig mindig hideg.
+              Thanks to them, the coffee is always fresh and the
+              <!-- Secret door: the word "beer" opens the hidden Our Story section -->
+              <a href="#story" class="secret-link" data-story-open>beer</a> is always cold.
             </p>
           </div>
         </header>
 
         <!-- SUPPORTERS GRID · 2 columns on phones, 3 on tablets, 4 on desktop.
              Cards flow into the next free slot automatically. -->
-        <div id="supporters-grid" data-reveal lang="hu"
+        <div id="supporters-grid" data-reveal
              class="mt-12 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:mt-16 lg:grid-cols-4">
 
           <!--
             ┌─ COPY-PASTE TEMPLATES ─ pick one, paste it above the JOIN card ─┐
 
-            VIP · Platina szint
+            VIP · Platinum tier
             <div class="supporter-card" data-supporter data-level="vip">
-              <p class="supporter-name">Név</p>
+              <p class="supporter-name">Name</p>
               <span class="supporter-badge">VIP</span>
             </div>
 
-            Sör · Középső szint
+            Beer · Middle tier
             <div class="supporter-card" data-supporter data-level="beer">
-              <p class="supporter-name">Név</p>
-              <span class="supporter-badge">Sör</span>
+              <p class="supporter-name">Name</p>
+              <span class="supporter-badge">Beer</span>
             </div>
 
-            Kávé · Alap szint
+            Coffee · Basic tier
             <div class="supporter-card" data-supporter data-level="coffee">
-              <p class="supporter-name">Név</p>
-              <span class="supporter-badge">Kávé</span>
+              <p class="supporter-name">Name</p>
+              <span class="supporter-badge">Coffee</span>
             </div>
 
-            └─ Tip: keep VIP supporters first, then Sör, then Kávé. ─────────┘
+            └─ Tip: keep VIP supporters first, then Beer, then Coffee. ────────┘
           -->
 
           <!-- EXAMPLE SUPPORTERS · replace these names with the real ones -->
@@ -996,18 +1077,24 @@
           </div>
 
           <div class="supporter-card" data-supporter data-level="vip">
-            <p class="supporter-name">AK</p>
-            <span class="supporter-badge">RETARD</span>
+            <p class="supporter-name">Koller Dominik</p>
+            <span class="supporter-badge">VIP</span>
           </div>
-          
-          <div class="supporter-card" data-supporter data-level="vip">
-            <p class="supporter-name">Kate</p>
-            <span class="supporter-badge">MUM</span>
-          </div>
-          
-          
 
-          
+          <div class="supporter-card" data-supporter data-level="beer">
+            <p class="supporter-name">asd</p>
+            <span class="supporter-badge">BEER</span>
+          </div>
+
+          <div class="supporter-card" data-supporter data-level="beer">
+            <p class="supporter-name">dsa</p>
+            <span class="supporter-badge">BEER</span>
+          </div>
+
+          <div class="supporter-card" data-supporter data-level="coffee">
+            <p class="supporter-name">Jew</p>
+            <span class="supporter-badge">jew</span>
+          </div>
 
           
           
@@ -1021,7 +1108,7 @@
             <span class="supporter-join__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
             </span>
-            <span class="supporter-join__text">Legy&eacute;l te is t&aacute;mogat&oacute;</span>
+            <span class="supporter-join__text">Become a supporter</span>
           </a>
         </div>
       </div>
@@ -1039,7 +1126,7 @@
           <!-- Left: reassurance copy -->
           <div class="on-dark lg:col-span-5">
             <div data-reveal>
-              <p class="eyebrow">04 &mdash; Booking &middot; <span lang="hu">Id&#337;pontfoglal&aacute;s</span></p>
+              <p class="eyebrow">04 &mdash; Booking</p>
               <h2 class="section-title mt-5">Find a time<br /> that suits you.</h2>
               <p class="mt-6 max-w-sm text-base leading-relaxed text-neutral-400 sm:text-lg">
                 Choose a service and a slot in the calendar. You&rsquo;ll get a confirmation by email.
@@ -1112,17 +1199,25 @@
     </section>
 
     <!-- ====================================================================
-         6 · OUR STORY ("Miért készült ez az oldal?")
+         6 · OUR STORY — HIDDEN
+         Not in the menu: it opens only from the word "beer" in the
+         Supporters text, and the "Back" buttons hide it again.
+         (A direct link to yoursite/#story also opens it.)
          Timeline → memory grid → the friendship.
          EDIT: drop your photos / video next to index.html using the file
          names below (or change the src). Until a file exists, its frame
          shows a quiet grey placeholder with a label.
          ==================================================================== -->
-    <section id="story" class="bg-neutral-50 py-24 sm:py-32 lg:py-40">
+    <section id="story" class="bg-neutral-50 py-24 sm:py-32 lg:py-40" hidden>
       <div class="mx-auto max-w-6xl px-5 sm:px-8">
 
-        <header data-reveal class="max-w-2xl">
-          <p class="eyebrow">05 &mdash; Our Story &middot; <span lang="hu">Mi&eacute;rt k&eacute;sz&uuml;lt ez az oldal?</span></p>
+        <a href="#supporters" class="btn-back" data-story-back>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+          Back
+        </a>
+
+        <header data-reveal class="mt-10 max-w-2xl lg:mt-14">
+          <p class="eyebrow">You found it &middot; Our Story</p>
           <h2 class="section-title mt-5">Our Story.</h2>
           <p class="mt-6 text-base leading-relaxed text-neutral-500 sm:text-lg">The story behind the Beerbershop.</p>
         </header>
@@ -1233,6 +1328,13 @@
             </div>
           </div>
         </article>
+
+        <div class="mt-20 flex justify-center lg:mt-28">
+          <a href="#supporters" class="btn-back" data-story-back>
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+            Back to the supporters
+          </a>
+        </div>
       </div>
     </section>
   </main>
@@ -1320,13 +1422,324 @@
         // Example: 'https://calendly.com/your-name/haircut'
         calendlyUrl: 'https://calendly.com/gyurkitsakos01/hajnyiras',
 
-        // Payment / subscription links for the "Támogatom" buttons
+        // Payment / subscription links for the "Support" buttons
         // (e.g. Stripe Payment Links, Revolut, Patreon). Leave empty to keep
         // the Instagram fallback.
         membershipLinks: {
-          coffee: '',   // Alap szint  · Kávé
-          beer:   '',   // Középső szint · Sör
-          vip:    '',   // Platina szint · VIP
+          coffee: '',   // Basic tier  · Coffee
+          beer:   '',   // Middle tier · Beer
+          vip:    '',   // Platinum tier · VIP
+        },
+      };
+
+      /* ======================================================================
+         HUNGARIAN TRANSLATION — "English text on the page": "Hungarian text"
+         The English lives in the HTML above; the EN / HU switch in the header
+         swaps every text (and photo description) that has an entry here.
+         · Changed an English sentence in the HTML? Change its key here too,
+           otherwise that sentence simply stays English in the HU view.
+         · Added a new text? Add a new line here with its Hungarian version.
+         · Keys must match the visible text exactly (curly ’ quotes included;
+           line breaks and extra spaces don't matter).
+         ====================================================================== */
+      const I18N_HU = {
+        // --- Navigation & menu
+        "Skip to content":
+          "Ugrás a tartalomra",
+        "/ Hair Studio":
+          "/ Fodrászstúdió",
+        "Home":
+          "Kezdőlap",
+        "About":
+          "Rólam",
+        "Gallery":
+          "Galéria",
+        "Membership":
+          "Tagság",
+        "Booking":
+          "Foglalás",
+        "Private home studio":
+          "Privát otthoni stúdió",
+        "By appointment only":
+          "Csak előzetes bejelentkezéssel",
+        // --- Hero
+        "Freelance hairstylist · Home studio":
+          "Szabadúszó fodrász · Otthoni stúdió",
+        "Precision haircuts in a calm, private studio. One client at a time — never rushed.":
+          "Precíz hajvágás nyugodt, privát stúdióban. Egyszerre egy vendég — semmi kapkodás.",
+        "Book an Appointment":
+          "Időpontot foglalok",
+        "See the work":
+          "Nézd meg a munkáimat",
+        "Format":
+          "Hogyan",
+        "One client at a time":
+          "Egyszerre egy vendég",
+        "Where":
+          "Hol",
+        "Online, 24/7":
+          "Online, 0–24",
+        "Home studio":
+          "Otthoni stúdió",
+        "By appointment":
+          "Bejelentkezéssel",
+        // --- About
+        "01 — About":
+          "01 — Rólam",
+        "Modern cutting,":
+          "Modern vágás,",
+        "made personal.":
+          "személyre szabva.",
+        "I’m a freelance hairstylist working from a quiet studio at home — no waiting room, no background noise, just you and my full attention.":
+          "Szabadúszó fodrász vagyok, egy csendes otthoni stúdióban dolgozom — nincs váróterem, nincs háttérzaj, csak te és a teljes figyelmem.",
+        "My philosophy on modern cutting is simple: the best haircut isn’t the loudest one. It follows the shape of your head and the way your hair naturally grows, it grows out gracefully, and it styles in minutes — so you look like yourself on a good day, every day.":
+          "A modern hajvágásról vallott filozófiám egyszerű: nem a leghangosabb frizura a legjobb. Követi a fejformádat és azt, ahogy a hajad természetesen nő, szépen nő vissza, és percek alatt beállítható — így minden nap úgy nézel ki, mint önmagad egy jó napon.",
+        "Listen":
+          "Meghallgatás",
+        "We start with a conversation about your hair, your routine and what you want from the result.":
+          "Egy beszélgetéssel kezdünk a hajadról, a reggeli rutinodról és arról, mit szeretnél elérni.",
+        "Shape":
+          "Formázás",
+        "Head shape, growth patterns and density guide every decision I make with the shears.":
+          "A fejforma, a hajnövés iránya és a haj sűrűsége vezet minden döntésemben, amit az ollóval hozok.",
+        "Refine":
+          "Finomítás",
+        "Texture, finish and a few honest styling tips for the morning after.":
+          "Textúra, befejezés és néhány őszinte styling tipp a másnap reggelekre.",
+        "Services & prices":
+          "Szolgáltatások és árak",
+        "Wash & style included":
+          "Mosás és styling az árban",
+        "Signature cut":
+          "Prémium hajvágás",
+        "Consultation, cut & finish · 60 min":
+          "Konzultáció, vágás és befejezés · 60 perc",
+        "Clipper cut":
+          "Gépi vágás",
+        "Single length or fade, with a clean line-up · 30 min":
+          "Egy hosszra vagy átmenettel, tiszta kontúrral · 30 perc",
+        "Cut & beard shaping":
+          "Hajvágás és szakállformázás",
+        "The full service · 75 min":
+          "A teljes csomag · 75 perc",
+        "Beard shaping":
+          "Szakállformázás",
+        "Trim, shape & line-up · 30 min":
+          "Igazítás, formázás és kontúr · 30 perc",
+        "Children’s cut":
+          "Gyerek hajvágás",
+        "Under 12 years · 30 min":
+          "12 éves kor alatt · 30 perc",
+        // --- Gallery
+        "02 — Gallery":
+          "02 — Galéria",
+        "Selected work.":
+          "Válogatott munkák.",
+        "photos":
+          "fotó",
+        "Tap any image to view it full size.":
+          "Koppints bármelyik képre a teljes méretért.",
+        "More on Instagram":
+          "Még több Instagramon",
+        "Show more":
+          "Mutass többet",
+        // --- Membership
+        "03 — Membership":
+          "03 — Tagság",
+        "Support the studio.":
+          "Támogasd a stúdiót.",
+        "Drinks are on me.":
+          "A vendéglátás rajtam.",
+        "Your monthly support comes with a little extra at every haircut — a coffee, a beer or the full VIP experience.":
+          "Havi támogatásodért cserébe minden hajvágásnál vár egy kis extra — kávé, sör vagy a teljes VIP élmény.",
+        "01 · Basic tier":
+          "01 · Alap szint",
+        "Coffee":
+          "Kávé",
+        "/ month":
+          "/ hó",
+        "A fresh coffee during every haircut":
+          "Egy friss kávé minden hajvágás alatt",
+        "You help keep the site and the studio running":
+          "Támogatod az oldal és a stúdió működését",
+        "Support":
+          "Támogatom",
+        "02 · Middle tier":
+          "02 · Középső szint",
+        "Beer":
+          "Sör",
+        "A cold beer while you get your haircut":
+          "Egy hideg sör hajvágás közben",
+        "A little more support for the studio":
+          "Egy kicsit nagyobb támogatás a stúdiónak",
+        "03 · Platinum tier":
+          "03 · Platina szint",
+        "Two cold beers during your appointment":
+          "2 hideg sör az időpontod alatt",
+        "Plus a shot on the house":
+          "Plusz egy feles a ház ajándékaként",
+        "The biggest support — thank you!":
+          "A legnagyobb támogatás — köszönöm!",
+        "Cancel anytime. Alcoholic drinks are for guests aged 18 and over only — otherwise I’m happy to offer a soft drink or a coffee instead.":
+          "A tagság bármikor lemondható. Alkoholos ajándék kizárólag 18 éven felüli vendégeknek — helyette szívesen adok üdítőt vagy kávét.",
+        // --- Supporters (the "beer" sentence is split around the secret link)
+        "Supporters":
+          "Támogatók",
+        "Thank you for being here.":
+          "Köszönjük, hogy itt vagytok.",
+        "supporters":
+          "támogató",
+        "Thanks to them, the coffee is always fresh and the":
+          "Nekik köszönhető, hogy a kávé mindig friss, a",
+        "beer":
+          "sör",
+        "is always cold.":
+          "pedig mindig hideg.",
+        "BEER":
+          "SÖR",
+        "COFFEE":
+          "KÁVÉ",
+        "Become a supporter":
+          "Legyél te is támogató",
+        // --- Booking
+        "04 — Booking":
+          "04 — Időpontfoglalás",
+        "Find a time":
+          "Válaszd ki",
+        "that suits you.":
+          "a neked jó időpontot.",
+        "Choose a service and a slot in the calendar. You’ll get a confirmation by email.":
+          "Válassz szolgáltatást és időpontot a naptárban. A visszaigazolást e-mailben kapod meg.",
+        "60–75 minutes":
+          "60–75 perc",
+        "Depending on the service you choose.":
+          "A választott szolgáltatástól függően.",
+        "The exact address is shared with your confirmation.":
+          "A pontos címet a visszaigazolással együtt küldöm.",
+        "Plans change?":
+          "Közbejött valami?",
+        "Reschedule from the link in your confirmation email.":
+          "A visszaigazoló e-mailben lévő linken át tudod tenni az időpontot.",
+        "Prefer to ask first?":
+          "Előbb kérdeznél?",
+        "Send a message on Instagram":
+          "Írj üzenetet Instagramon",
+        "Select a suitable time below.":
+          "Válassz egy neked megfelelő időpontot.",
+        "Pick a service, choose a day, confirm — it takes under a minute.":
+          "Szolgáltatás, nap, megerősítés — egy percnél is kevesebb.",
+        "Online booking":
+          "Online foglalás",
+        // --- Our Story (hidden section)
+        "Back":
+          "Vissza",
+        "You found it · Our Story":
+          "Megtaláltad · A történetünk",
+        "Our Story.":
+          "A történetünk.",
+        "The story behind the Beerbershop.":
+          "A Beerbershop mögötti történet.",
+        "September 9, 2025":
+          "2025. szeptember 9.",
+        "The First Haircut":
+          "Az első hajvágás",
+        "Mike promised Gyurka he would be his very first client. And so it happened — after a year of planning and learning, we “made the cut.” It turned out really well for a first try, though it definitely helped that on Mike’s blonde hair, the choppy fade transitions weren’t as visible.":
+          "Mike megígérte Gyurkának, hogy ő lesz a legelső vendége. És így is lett — egy év tervezés és tanulás után eljött az első vágás. Első próbálkozásnak nagyon jól sikerült, bár az biztosan segített, hogy Mike szőke haján nem látszottak annyira a darabos átmenetek.",
+        "Image 1 · The first haircut":
+          "1. kép · Az első hajvágás",
+        "September 17, 2025":
+          "2025. szeptember 17.",
+        "The Planning":
+          "A tervezés",
+        "Mike started designing the website and the logo just for fun. Later, on November 8, 2026, after moving to Budapest to continue his university studies, developing this website for Gyurka became a way to stay connected to his distant friend.":
+          "Mike eleinte csak szórakozásból kezdte el megtervezni a weboldalt és a logót. Később, 2026. november 8-án, miután Budapestre költözött, hogy ott folytassa egyetemi tanulmányait, az oldal fejlesztése egy módja lett annak, hogy kapcsolatban maradjon a távoli barátjával.",
+        "Image 2 · The planning":
+          "2. kép · A tervezés",
+        "Memories":
+          "Emlékek",
+        "Image 3 · Béla the dog":
+          "3. kép · Béla kutya",
+        "Here we are with the famous statue of Béla the dog, whose nose we often pet during our late-night outings.":
+          "Itt vagyunk a híres Béla kutya szobránál, akinek az orrát gyakran megsimogatjuk a késő esti kalandjaink során.",
+        "Image 4 · Easter sprinkling":
+          "4. kép · Húsvéti locsolkodás",
+        "Taken during the gang’s infamous Easter sprinkling tradition. Though it was a bit drier than in previous years and we didn’t run into Denis Musimbe this time, the atmosphere was fantastic, especially while chilling under the studio.":
+          "A banda hírhedt húsvéti locsolkodása közben készült. Bár kicsit szárazabb volt, mint az előző években, és most nem futottunk össze Denis Musimbével, a hangulat fantasztikus volt, főleg amikor a stúdió alatt lazultunk.",
+        "Image 5 · Bean goulash":
+          "5. kép · Babgulyás",
+        "A majestic bean goulash bubbling away, as we get lost exploring the ecstasy of flavors. Photo by Tomi — the mastermind behind the name ‘Beerbershop’, the grandmaster of easing the pre-haircut tension, and the proud, glorious owner of ‘The Terrace’.":
+          "Egy fenséges babgulyás rotyog, miközben elveszünk az ízek extázisában. A fotót Tomi készítette — ő találta ki a „Beerbershop” nevet, ő a hajvágás előtti feszültség oldásának nagymestere, és a „Terasz” büszke, dicső tulajdonosa.",
+        "The Friendship.":
+          "A barátság.",
+        "Where else could it have started but on the waterfront in Baja? Our parents often organized summer beach days, brought together by our brothers’ shared love for football. When Mike was born, we were probably already meeting on the beach. Obviously, our dads also had a great time at these gatherings, and that good mood rubbed off on us. The 40-degree sun, the scorching sand, and the cold water. All you need is a pint of beer, a football, a few friends, and you wish it would never end.":
+          "Hol máshol kezdődhetett volna, mint a bajai vízparton? A szüleink gyakran szerveztek nyári strandnapokat, amiket a bátyáink közös focirajongása hozott össze. Amikor Mike megszületett, valószínűleg már akkor is a strandon találkoztunk. Persze az apukáink is remekül érezték magukat ezeken az összejöveteleken, és ez a jókedv ránk is átragadt. A 40 fokos napsütés, a tűző homok és a hideg víz. Nem kell más, csak egy korsó sör, egy focilabda, néhány barát, és azt kívánod, bárcsak soha ne érne véget.",
+        "Among Mike’s very first childhood memories, Gyurka is in every single one. The earliest memory on the banks of the Sugovica: Gyurka warning Mike not to pop the bag of chips because the bottom would tear and spill all over the ground. Mike didn’t believe him. Gyurka was right.":
+          "Mike legelső gyerekkori emlékei közül mindegyikben ott van Gyurka. A legkorábbi a Sugovica partjáról való: Gyurka figyelmezteti Mike-ot, hogy ne durrantsa ki a chipses zacskót, mert kiszakad az alja, és minden a földre szóródik. Mike nem hitt neki. Gyurkának lett igaza.",
+        "Years passed, and the few pictures above cannot even show a fraction of the friendship we share. Today, there are hundreds of kilometers between Mike and Gyurka. The goodbye was hard, and although we didn’t plan for it, we finally shared a sad, tear-soaked farewell. The lack of our usual meetups inspired Mike to build this website, making him feel just a little bit closer to his dear friend. I hope you like it.":
+          "Teltek az évek, és a fenti néhány kép a töredékét sem tudja megmutatni a barátságunknak. Ma már több száz kilométer van Mike és Gyurka között. Nehéz volt a búcsú, és bár nem így terveztük, végül egy szomorú, könnyes búcsút vettünk egymástól. A megszokott találkozások hiánya adta Mike-nak az ötletet, hogy megépítse ezt az oldalt, amitől egy kicsit közelebb érezheti magát a kedves barátjához. Remélem, tetszik.",
+        "Back to the supporters":
+          "Vissza a támogatókhoz",
+        // --- Footer
+        "Precision haircuts in a calm, private home studio.":
+          "Precíz hajvágás nyugodt, privát otthoni stúdióban.",
+        "Location":
+          "Helyszín",
+        "Baja, Hungary":
+          "Baja, Magyarország",
+        "Exact address shared with your booking confirmation.":
+          "A pontos címet a foglalás visszaigazolásával küldöm.",
+        "Follow":
+          "Kövess",
+        "All rights reserved.":
+          "Minden jog fenntartva.",
+        "Back to top":
+          "Vissza a tetejére",
+        // --- Screen-reader labels and photo descriptions (alt / aria-label / title)
+        "Primary":
+          "Fő menü",
+        "Gyurkutz, back to top":
+          "Gyurkutz, vissza az oldal tetejére",
+        "Portrait with a clean, modern haircut":
+          "Portré egy tiszta, modern hajvágással",
+        "Portrait of the stylist":
+          "Portré a fodrászról",
+        "Recent haircut by Gyurkutz":
+          "Friss hajvágás a Gyurkutztól",
+        "Book an appointment":
+          "Időpontfoglalás",
+        "Mike in the chair for Gyurka's very first haircut":
+          "Mike a székben Gyurka legelső hajvágásán",
+        "Early sketches of the website and logo":
+          "A weboldal és a logó első vázlatai",
+        "Mike and Gyurka with the statue of Béla the dog":
+          "Mike és Gyurka Béla kutya szobránál",
+        "The gang during the Easter sprinkling tradition":
+          "A banda a húsvéti locsolkodáson",
+        "Bean goulash bubbling in a pot":
+          "Rotyogó babgulyás a bográcsban",
+        "Image viewer":
+          "Képnézegető",
+        "Close image viewer":
+          "Képnézegető bezárása",
+        "Previous image":
+          "Előző kép",
+        "Next image":
+          "Következő kép",
+      };
+
+      // Texts the script writes itself (menu button, image numbers, errors)
+      const UI_TEXT = {
+        en: {
+          openMenu: 'Open menu',
+          closeMenu: 'Close menu',
+          openImage: (i, n) => 'Open image ' + i + ' of ' + n,
+          imageError: 'This image could not be loaded.',
+        },
+        hu: {
+          openMenu: 'Menü megnyitása',
+          closeMenu: 'Menü bezárása',
+          openImage: (i, n) => i + '. kép megnyitása (' + n + ' közül)',
+          imageError: 'Ezt a képet nem sikerült betölteni.',
         },
       };
  
@@ -1350,6 +1763,16 @@
  
       // Lets other modules close the mobile menu (filled in by initMobileMenu).
       const menu = { close() {} };
+
+      // Current language + text helpers (see initLanguage)
+      let lang = 'en';
+      const langListeners = [];
+      const onLangChange = (fn) => langListeners.push(fn);
+      const ui = (key, ...args) => {
+        const value = (UI_TEXT[lang] || UI_TEXT.en)[key];
+        return typeof value === 'function' ? value(...args) : value;
+      };
+      const tr = (text) => (lang === 'hu' && I18N_HU[(text || '').replace(/\s+/g, ' ').trim()]) || text;
  
       /* ======================================================================
          1 · HEADER — frosted glass once the page is scrolled
@@ -1387,7 +1810,7 @@
         const set = (next) => {
           open = next;
           toggle.setAttribute('aria-expanded', String(open));
-          toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+          toggle.setAttribute('aria-label', ui(open ? 'closeMenu' : 'openMenu'));
           panel.classList.toggle('is-open', open);
           panel.setAttribute('aria-hidden', String(!open));
           lockScroll(open);
@@ -1395,6 +1818,7 @@
         };
  
         menu.close = () => { if (open) set(false); };
+        onLangChange(() => toggle.setAttribute('aria-label', ui(open ? 'closeMenu' : 'openMenu')));
  
         toggle.addEventListener('click', () => set(!open));
  
@@ -1505,6 +1929,93 @@
       }
  
       /* ======================================================================
+         6b · GALLERY — prepares every tile and the "Show more" button,
+             so a new photo needs nothing but a <button> with an <img>.
+         ====================================================================== */
+      function initGallery() {
+        const grid = $('#gallery-grid');
+        if (!grid) return;
+
+        const tiles = $$('[data-gallery-item]', grid);
+        const total = tiles.length;
+        const plusIcon = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>';
+
+        tiles.forEach((tile, i) => {
+          const img = $('img', tile);
+          if (img) img.classList.add('photo', 'img-fade');
+          tile.setAttribute('data-img-wrap', '');
+          tile.setAttribute('data-reveal', '');
+          tile.setAttribute('aria-haspopup', 'dialog');
+          tile.style.setProperty('--d', (i % 4) * 70 + 'ms');
+
+          if (!$('.tile-overlay', tile)) {
+            const overlay = document.createElement('span');
+            overlay.className = 'tile-overlay';
+            overlay.setAttribute('aria-hidden', 'true');
+            const caption = (tile.dataset.caption || '').trim();
+            if (caption) {
+              const cap = document.createElement('span');
+              cap.className = 'tile-caption';
+              cap.textContent = caption;
+              overlay.appendChild(cap);
+            }
+            const badge = document.createElement('span');
+            badge.className = 'tile-badge';
+            badge.innerHTML = plusIcon;
+            overlay.appendChild(badge);
+            tile.appendChild(overlay);
+          }
+        });
+
+        const labelTiles = () => tiles.forEach((tile, i) => tile.setAttribute('aria-label', ui('openImage', i + 1, total)));
+        labelTiles();
+        onLangChange(labelTiles);
+
+        $$('[data-gallery-count]').forEach((el) => { el.textContent = String(total); });
+
+        // ---- "Show more": only full rows are shown until the visitor asks for the rest
+        const moreWrap  = $('#gallery-more');
+        const moreBtn   = moreWrap ? $('button', moreWrap) : null;
+        const moreCount = $('[data-gallery-more-count]');
+        let expanded = false;
+        let shown = total;
+
+        const layout = () => {
+          if (expanded || !total) return;
+          const style = getComputedStyle(grid);
+          const cols = style.gridTemplateColumns.split(' ').filter(Boolean).length || 2;
+          const featured = getComputedStyle(tiles[0]).gridRowStart === 'span 2';
+          const extraCells = featured ? 3 : 0;          // the 2×2 tile fills 4 cells
+          let limit = cols <= 2 ? 6 : 9;                 // first view: phones 6, wider 9
+          while (limit > cols && (limit + extraCells) % cols !== 0) limit--;
+          if (total - limit < 3) limit = total;          // don't hide just 1–2 photos
+
+          shown = Math.min(limit, total);
+          tiles.forEach((tile, i) => { tile.hidden = i >= shown; });
+          const rest = total - shown;
+          if (moreWrap) moreWrap.hidden = rest === 0;
+          if (moreCount) moreCount.textContent = '+' + rest;
+        };
+
+        if (moreBtn) {
+          moreBtn.addEventListener('click', () => {
+            expanded = true;
+            const firstNew = tiles[shown];
+            tiles.forEach((tile) => { tile.hidden = false; });
+            moreWrap.hidden = true;
+            if (firstNew) firstNew.focus({ preventScroll: true });
+          });
+        }
+
+        layout();
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(layout, 150);
+        }, { passive: true });
+      }
+
+      /* ======================================================================
          7 · LIGHTBOX — click a gallery tile to enlarge on a dark overlay
             Keyboard: Esc closes, ← → navigate. Touch: swipe left / right.
          ====================================================================== */
@@ -1551,12 +2062,12 @@
  
           imgEl.classList.remove('is-loaded');
           imgEl.onload  = () => imgEl.classList.add('is-loaded');
-          imgEl.onerror = () => { capEl.textContent = 'This image could not be loaded.'; };
+          imgEl.onerror = () => { capEl.textContent = ui('imageError'); };
           imgEl.alt = slide.alt;
           imgEl.src = slide.src;
           if (imgEl.complete && imgEl.naturalWidth > 0) imgEl.classList.add('is-loaded');
  
-          capEl.textContent = slide.caption;
+          capEl.textContent = tr(slide.caption);
           countEl.textContent = (index + 1) + ' / ' + slides.length;
  
           preload(index + 1);
@@ -1704,7 +2215,7 @@
       }
  
       /* ======================================================================
-         9 · MEMBERSHIP — point each "Támogatom" button at its payment link
+         9 · MEMBERSHIP — point each "Support" button at its payment link
          ====================================================================== */
       function initMembership() {
         const links = CONFIG.membershipLinks || {};
@@ -1750,6 +2261,114 @@
       }
 
       /* ======================================================================
+         11 · OUR STORY — hidden section behind the word "beer"
+            [data-story-open] shows it (smooth scroll then takes you there),
+            [data-story-back] scrolls back to Supporters and hides it again.
+         ====================================================================== */
+      function initStory() {
+        const story = $('#story');
+        if (!story) return;
+
+        const show = () => { story.hidden = false; };
+
+        // These run before the page-wide smooth-scroll handler (section 3),
+        // so the section is visible by the time it scrolls to it.
+        $$('[data-story-open]').forEach((link) => link.addEventListener('click', show));
+
+        $$('[data-story-back]').forEach((link) => link.addEventListener('click', () => {
+          let done = false;
+          const hide = () => {
+            if (done) return;
+            done = true;
+            story.hidden = true;
+          };
+          // Fold the story away once the scroll back up has finished.
+          if ('onscrollend' in window) window.addEventListener('scrollend', hide, { once: true });
+          setTimeout(hide, 'onscrollend' in window ? 2000 : 1100);
+        }));
+
+        // A direct link to …/#story (or the browser's Back button) opens it too.
+        const openFromHash = () => {
+          if (location.hash !== '#story') return;
+          show();
+          requestAnimationFrame(() => story.scrollIntoView({ block: 'start' }));
+        };
+        openFromHash();
+        window.addEventListener('popstate', openFromHash);
+      }
+
+      /* ======================================================================
+         12 · LANGUAGE — EN / HU switch. English is the HTML itself; Hungarian
+             comes from I18N_HU (top of this script). The choice is remembered.
+         ====================================================================== */
+      function initLanguage() {
+        const buttons = $$('[data-lang]');
+        if (!buttons.length) return;
+
+        const SKIP = 'script, style, noscript, code, .supporter-name, .lang-switch';
+        const ATTRS = ['alt', 'aria-label', 'title'];
+        const norm = (str) => str.replace(/\s+/g, ' ').trim();
+        const textOriginals = new Map();   // text node → its English text
+        const attrOriginals = new Map();   // element  → { attribute: English value }
+
+        const toHungarian = () => {
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            if (!node.parentElement || node.parentElement.closest(SKIP)) continue;
+            const original = textOriginals.has(node) ? textOriginals.get(node) : node.nodeValue;
+            const hu = I18N_HU[norm(original)];
+            if (!hu) continue;
+            textOriginals.set(node, original);
+            // keep the surrounding spaces so words next to links stay apart
+            node.nodeValue = original.match(/^\s*/)[0] + hu + original.match(/\s*$/)[0];
+          }
+
+          $$('[alt], [aria-label], [title]').forEach((el) => {
+            if (el.closest(SKIP)) return;
+            const saved = attrOriginals.get(el) || {};
+            ATTRS.forEach((attr) => {
+              if (!el.hasAttribute(attr)) return;
+              const original = attr in saved ? saved[attr] : el.getAttribute(attr);
+              const hu = I18N_HU[norm(original)];
+              if (!hu) return;
+              saved[attr] = original;
+              el.setAttribute(attr, hu);
+            });
+            if (Object.keys(saved).length) attrOriginals.set(el, saved);
+          });
+        };
+
+        const toEnglish = () => {
+          textOriginals.forEach((original, node) => { node.nodeValue = original; });
+          attrOriginals.forEach((saved, el) => {
+            Object.keys(saved).forEach((attr) => el.setAttribute(attr, saved[attr]));
+          });
+        };
+
+        const setLang = (next, remember) => {
+          if (next !== 'hu') next = 'en';
+          lang = next;
+          if (next === 'hu') toHungarian(); else toEnglish();
+          root.lang = next;
+          buttons.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.lang === next)));
+          langListeners.forEach((fn) => fn(next));
+          if (remember) {
+            try { localStorage.setItem('gyurkutz-lang', next); } catch (error) { /* private mode: ignore */ }
+          }
+        };
+
+        buttons.forEach((btn) => btn.addEventListener('click', () => {
+          if (btn.dataset.lang !== lang) setLang(btn.dataset.lang, true);
+        }));
+
+        // Start in the language the visitor picked last time (English by default).
+        let saved = null;
+        try { saved = localStorage.getItem('gyurkutz-lang'); } catch (error) { /* ignore */ }
+        if (saved === 'hu') setLang('hu', false);
+      }
+
+      /* ======================================================================
          INIT
          ====================================================================== */
       function init() {
@@ -1757,12 +2376,15 @@
         initMobileMenu();
         initSmoothScroll();
         initScrollSpy();
+        initGallery();   // before reveal / images / lightbox: it prepares the tiles
         initReveal();
         initImages();
         initLightbox();
         initBooking();
         initMembership();
         initSupporters();
+        initStory();
+        initLanguage();   // last: translates everything the modules above created
 
         const year = $('#year');
         if (year) year.textContent = String(new Date().getFullYear());
